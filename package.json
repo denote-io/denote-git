@@ -1,6 +1,6 @@
 {
   "name": "@denote/plugin-git",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "private": true,
   "description": "Tracks a vault or project with local Git commits in a host-rendered source control view.",
   "license": "MIT",

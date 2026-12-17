@@ -137,7 +137,9 @@ After an operation Denote rereads the state it could have changed. Stage,
 unstage, and restore refresh only the working tree and operation state; branch,
 remote, history, and diff data are retained unless that action could change
 them. When an operation fails, the last known good state stays on screen and the
-failure is reported with Git's own message.
+failure is reported with Git's own message. When Denote recognizes the cause,
+such as a signing key missing from ssh-agent or a remote that refused your SSH
+key, the message ends with a **Fix:** line naming the next step.
 
 A push rejected with **fetch first** or
 **non-fast-forward** shows **Remote has newer commits** above the section tabs,
