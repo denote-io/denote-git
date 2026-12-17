@@ -67,6 +67,22 @@ describe("remote synchronization recovery", () => {
     expect(controller.model.recovery).not.toHaveProperty("remoteSync");
   });
 
+  it.each([
+    ["push", PUSH, "fatal: Could not read from remote repository.", "Fix: the remote refused your SSH key. Add ~/.ssh/id_synthetic.pub to your account on the Git host."],
+    ["pull", PULL, "fatal: Authentication failed for the synthetic remote", "Fix: Git could not sign in to the remote. Configure a Git credential helper for this remote."],
+  ])("shows the host's fix hint after a %s failure", async (operation, action, error, hint) => {
+    const controller = harness();
+    const git = new FakeGit(repositoryResponder({
+      status: { stdout: CLEAN_STATUS },
+      [operation]: { exitCode: 128, stderr: `${error}\n${hint}\n` },
+    }));
+    await controller.runAction({ id: "refresh" }, git);
+    await controller.runAction(action, git);
+    const message = (controller.model.recovery as { message: string }).message;
+    expect(message).toContain(error);
+    expect(message).toContain(hint);
+  });
+
   it("reports divergent histories instead of the first fetch-progress line", async () => {
     const controller = harness();
     const git = new FakeGit(repositoryResponder({

@@ -1,4 +1,5 @@
 import type { PluginGitResult, PluginSourceControlRemoteSyncRecovery } from "@denote/plugin-sdk";
+import { withHostHint } from "./hostHint";
 
 export function remoteSyncReason(
   operation: "pull" | "push",
@@ -21,7 +22,9 @@ export function remoteSyncReason(
 }
 
 export function remoteFailureDetail(result: PluginGitResult): string {
-  const lines = result.stderr.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  return (lines.find((line) => /^(?:fatal|error):/.test(line)) ?? lines[0] ??
-    result.stdout.split(/\r?\n/).find((line) => line.startsWith("!\t")) ?? "Git reported no details.").slice(0, 1000);
+  return withHostHint(result.stderr, (stderr) => {
+    const lines = stderr.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    return (lines.find((line) => /^(?:fatal|error):/.test(line)) ?? lines[0] ??
+      result.stdout.split(/\r?\n/).find((line) => line.startsWith("!\t")) ?? "Git reported no details.").slice(0, 1000);
+  });
 }

@@ -60,6 +60,51 @@ describe("GitRepositoryController", () => {
     expect(reports.join(" ")).not.toContain("No secret key");
   });
 
+  it("shows the host's fix hint after the commit diagnostic", async () => {
+    const hint = "Fix: the SSH signing key is not in ssh-agent. Run ssh-add ~/.ssh/id_synthetic, or save its passphrase under Signing credentials in Settings > Plugins > Git. This sentence keeps the synthetic hint longer than the per-line limit so it is never cut away.";
+    const { controller } = harness();
+    const git = new FakeGit(repositoryResponder({
+      commit: {
+        exitCode: 128,
+        stderr: `error: Couldn't load public key /synthetic/id.pub\nfatal: failed to write commit object\n${hint}`,
+      },
+    }));
+    await controller.runAction({ id: "refresh" }, git);
+    await controller.runAction({ id: "commit", values: { message: "Synthetic change" } }, git);
+    const message = (controller.model.recovery as { message: string }).message;
+    expect(message).toContain("fatal: failed to write commit object");
+    expect(message).toContain(hint);
+    expect(message.split(hint)).toHaveLength(2);
+  });
+
+  it("shows the host's generic signing hint for an unrecognized signing failure", async () => {
+    const hint = "Signing failed. Check Signing credentials in Settings: verify the detected Git format, signing program and key.";
+    const { controller } = harness();
+    const git = new FakeGit(repositoryResponder({
+      commit: { exitCode: 128, stderr: `error: synthetic signer exited 1\n${hint}` },
+    }));
+    await controller.runAction({ id: "refresh" }, git);
+    await controller.runAction({ id: "commit", values: { message: "Synthetic change" } }, git);
+    expect(controller.model.recovery).toMatchObject({
+      message: expect.stringMatching(/synthetic signer exited 1.*Signing failed\. Check Signing credentials/),
+    });
+  });
+
+  it("shows the host's fix hint after a fetch failure", async () => {
+    const { controller } = harness();
+    const git = new FakeGit(repositoryResponder({
+      fetch: {
+        exitCode: 128,
+        stderr: "fatal: could not read from remote\nFix: Denote could not reach the remote. Check your network connection, VPN, or proxy, then retry.",
+      },
+    }));
+    await controller.runAction({ id: "refresh" }, git);
+    await controller.runAction({ id: "fetch", values: { remote: "origin" } }, git);
+    expect(controller.model.recovery).toMatchObject({
+      message: expect.stringMatching(/fatal: could not read from remote.*Fix: Denote could not reach the remote/),
+    });
+  });
+
   it("starts by asking for a refresh instead of describing a repository", () => {
     const { controller } = harness();
 
