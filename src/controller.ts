@@ -79,6 +79,7 @@ import {
 } from "./threeWayMerge";
 import { readGitSettings, type GitPluginSettings, type GitPullStrategy } from "./settings";
 import { remoteFailureDetail, remoteSyncReason } from "./remoteErrors";
+import { truncate, withHostHint } from "./hostHint";
 
 const MAX_REPORTED_ERROR_LENGTH = 200;
 const REPOSITORY_LIST_LIMIT = 50;
@@ -2528,14 +2529,14 @@ export class GitRepositoryController {
         label,
         "failed",
         stoppedSummary(operation, source, conflicts),
-        firstLine(result.stderr) || null,
+        failureDetail(result.stderr) || null,
       );
       return;
     }
     throw new GitFailure(
       step.request.operation,
       result.exitCode,
-      firstLine(result.stderr),
+      failureDetail(result.stderr),
     );
   }
 
@@ -2605,11 +2606,11 @@ export class GitRepositoryController {
         label,
         "failed",
         stoppedSummary(operation, operation, conflicts),
-        firstLine(result.stderr) || null,
+        failureDetail(result.stderr) || null,
       );
       return;
     }
-    throw new GitFailure(step, result.exitCode, firstLine(result.stderr));
+    throw new GitFailure(step, result.exitCode, failureDetail(result.stderr));
   }
 
   private requireNoOperationInProgress(): void {
@@ -3747,7 +3748,7 @@ export class GitRepositoryController {
           result.exitCode,
           request.operation === "commit"
             ? commitErrorDetail(result.stderr)
-            : firstLine(result.stderr),
+            : failureDetail(result.stderr),
         );
       }
       return result;
@@ -4346,18 +4347,18 @@ function firstLine(value: string): string {
     .split("\n")
     .map((entry) => entry.trim())
     .find((entry) => entry.length > 0);
-  if (!line) {
-    return "";
-  }
-  const characters = Array.from(line);
-  return characters.length > MAX_REPORTED_ERROR_LENGTH
-    ? `${characters.slice(0, MAX_REPORTED_ERROR_LENGTH).join("")}…`
-    : line;
+  return line ? truncate(line, MAX_REPORTED_ERROR_LENGTH) : "";
 }
 
-function commitErrorDetail(value: string): string {
-  const lines = value.split("\n").map((line) => line.trim()).filter(Boolean);
-  return lines.slice(0, 6).map(firstLine).join(" ");
+function failureDetail(stderr: string): string {
+  return withHostHint(stderr, firstLine);
+}
+
+function commitErrorDetail(stderr: string): string {
+  return withHostHint(stderr, (rest) => {
+    const lines = rest.split("\n").map((line) => line.trim()).filter(Boolean);
+    return lines.slice(0, 6).map(firstLine).join(" ");
+  });
 }
 
 function describe(error: unknown): string {
