@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "denote.git",
   "name": "Git vault versioning",
-  "version": "0.10.4",
+  "version": "0.10.5",
   "description": "Tracks a vault or project with local Git commits in a host-rendered source control view.",
   "publisher": {
     "name": "Denote",
@@ -214,7 +214,7 @@
       "autoCommitIntervalMinutes": {
         "type": "number",
         "title": "Automatic commit interval",
-        "description": "Whole minutes between automatic local commits of tracked changes. Zero disables automatic commits.",
+        "description": "Whole minutes between automatic local commits of your changes. Zero disables automatic commits.",
         "default": 0,
         "minimum": 0,
         "maximum": 1440
