@@ -10,7 +10,7 @@ repository, then shows the selected repository's working tree changes, branches,
 history, and it lets you initialize a repository, stage and unstage a file or a
 single hunk, commit or commit-and-push what you staged, create, switch, rename,
 and delete local or remote branches, and review a commit's own diff. It can also
-commit tracked changes for you on a timer.
+commit your changes for you on a timer.
 
 It now works with remotes too: add, change, and remove a remote, fetch, pull,
 push, and clone a repository into a new vault. Every one of those is something
@@ -236,12 +236,28 @@ applies to the same scope the view uses: the active project, or the vault when
 none is marked.
 
 Before it commits, Denote saves your open notes and settles pending writes, so
-the commit matches what you see. It then commits **only tracked files that
-changed** and match your include and exclude prefixes, using your configured
-message and author identity. The default is
+the commit matches what you see. It then commits edits, moves, renames, and
+deletions that match your include and exclude prefixes, using your configured
+message and author identity. The default message is
 `Denote automatic commit {timestamp}`; `{timestamp}` becomes the current local
-time in `yyyy-mm-dd hh:mm` format when the commit runs. It never adds an
-untracked file and never switches, merges, or rewrites anything.
+time in `yyyy-mm-dd hh:mm` format when the commit runs. It never switches,
+merges, or rewrites anything.
+
+New files are left for you to commit, and Denote says so when only new files are
+waiting. To include them, turn on **Commit new files automatically**, which
+Denote adds to this plugin's settings. Denote warns you first, because every new
+file then joins the next automatic commit without a review, and
+**Push automatic commits** also uploads it. Files that `.gitignore` covers and
+new hidden files such as `.env` are always left out.
+
+A moved or renamed file does not count as new, even after a small edit. When Git
+no longer recognizes it, because most of it changed, or it was also edited in an
+encrypted vault, the old path is committed as a deletion and the new one counts
+as a new file.
+
+A Denote version without the **Commit new files automatically** option commits
+only files Git already tracks, so a moved or renamed file is recorded as a
+deletion there until you commit its new path yourself.
 
 Turn on **Push automatic commits** to push only after a new automatic commit
 succeeds. It uses the same interval and the configured remote authentication
@@ -516,6 +532,10 @@ than done quietly; **Discard result** puts the merge Denote derived back.
 - **Push automatic commits** uses the same interval and pushes only after a new
   automatic commit succeeds. It defaults off, requires an existing upstream,
   and never creates one or force-pushes.
+- **Commit new files automatically** is Denote's own option, shown with these
+  settings in Denote versions that support it. It defaults off, asks for
+  confirmation, applies right away on this device, and is turned off by
+  **Reset settings**.
 - **Include patterns** and **Exclude patterns** are comma-separated relative
   path prefixes for automatic commits. An empty include list means the whole
   scope; excludes always win. Prefixes match whole path segments, so `notes`
@@ -600,10 +620,12 @@ restores them.
   the folder is no longer the failed clone and Denote will not delete it.
 - **"Automatic commit skipped"** names the reason: no repository, no first
   commit yet, an unfinished merge or rebase, an unresolved conflict, changes you
-  already staged, or a locked vault. Resolve the reason, and the next interval
-  proceeds.
-- **"Automatic commit: no changes"** means no tracked file matching your
-  patterns had changed, so nothing was committed.
+  already staged, a locked vault, or only new files waiting. Resolve the reason,
+  and the next interval proceeds.
+- **"Automatic commit: no changes"** means nothing matching your patterns had
+  changed, so nothing was committed.
+- **New files are not committed automatically** unless **Commit new files
+  automatically** is on. Hidden files need one manual commit first.
 - **No automatic commits at all** usually means the interval is `0`, the vault
   is locked, or the plugin is disabled. The first commit is always one whole
   interval after enabling, unlocking, or switching vault or project.
